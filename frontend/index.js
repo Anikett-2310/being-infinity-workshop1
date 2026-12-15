@@ -1,0 +1,1 @@
+alert("congratulations! Your Laptop is hacked motherfackerrrrrrrrrrrrrrrr!");
