@@ -3,12 +3,26 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My First Page</title>
+  <title>User Profile</title>
   <link rel="stylesheet" href="index.css">
-  <script src="index.js"></script>
 </head>
-<body align="center">
-  <h1>Hello, World!</h1>
-  <p>Welcome to my first HTML page.</p>
+<body>
+  <main class="profile-page">
+    <article class="card" aria-label="User profile">
+      <div class="card__image-wrap">
+        <img id="profile-image" src="john.png" alt="Portrait of Aniket">
+      </div>
+      <div class="card__body">
+        <p class="card__eyebrow">Profile</p>
+        <h1 id="profile-name">Aniket</h1>
+        <p id="profile-gender" class="card__gender">Male</p>
+        <div class="card__actions">
+          <button id="toggle-button" class="button button--primary" type="button">Toggle</button>
+          <button id="random-button" class="button button--secondary" type="button">Random user</button>
+        </div>
+      </div>
+    </article>
+  </main>
+  <script src="index.js"></script>
 </body>
 </html>
