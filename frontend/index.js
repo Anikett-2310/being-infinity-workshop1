@@ -1,11 +1,8 @@
 var users = [
-  
-  { name: "John Doe", gender: "Male", image: "eps.png" },    
-  { name: "Jane Smith", gender: "Female", image: "step.png" }
-  
+
+  { id: 1, name: "John Doe", gender: "Male", image: "eps.png" },
+  { id: 2, name: "Jane Smith", gender: "Female", image: "step.png" }
 ];
-
-
 
 const image = document.querySelector("#profile-image");
 const name = document.querySelector("#profile-name");
@@ -15,37 +12,43 @@ const randomButton = document.querySelector("#random-button");
 
 var curID = 0;
 
-function toggleuser() {
-  curID = 1 - curID;
-  var userName = document.getElementById("profile-name");
-  var userGender = document.getElementById("profile-gender");
-  var userImage = document.getElementById("profile-image");
-
-  userName.textContent = users[curID].name;
-  userGender.textContent = users[curID].gender;
-  userImage.src = users[curID].image;
-  userImage.alt = `Portrait of ${users[curID].name}`;
+function updateProfile(user) {
+  name.textContent = user.name;
+  gender.textContent = user.gender;
+  image.src = user.image;
+  image.alt = `Portrait of ${user.name}`;
 }
 
+function toggleuser() {
+  curID = (curID + 1) % users.length;
+  updateProfile(users[curID]);
+}
+
+updateProfile(users[curID]);
 toggleButton.addEventListener("click", toggleuser);
 
 function randomUser() {
   fetch("https://randomuser.me/api/")
   .then(function(res){
+    if (!res.ok) {
+      throw new Error("Random user request failed: " + res.status);
+    }
     return res.json();
   })
   .then(function(data){
-    var userName = document.getElementById("profile-name");
-    var userGender = document.getElementById("profile-gender");
-    var userImage = document.getElementById("profile-image");
+    if (!data.results || !data.results[0]) {
+      throw new Error("Random user response did not contain a user");
+    }
 
-    userName.textContent = data.results[0].name.first + " " + data.results[0].name.last;
-    userGender.textContent = data.results[0].gender;
-    userImage.src = data.results[0].picture.large;
-    userImage.alt = `Portrait of ${data.results[0].name.first} ${data.results[0].name.last}`;
+    var person = data.results[0];
+    updateProfile({
+      name: person.name.first + " " + person.name.last,
+      gender: person.gender,
+      image: person.picture.large
+    });
   })
   .catch(function(err){
-    console.log("Error occured:"+err);
+    console.error("Could not load a random user:", err);
   });
 }
 
