@@ -1,7 +1,11 @@
-const users = [
+var users = [
   { name: "Aniket", gender: "Male", image: "john.png" },
-  { name: "Epstein", gender: "Others", image: "eps.png" }
+  { name: "Epstein", gender: "Others", image: "eps.png" },    
+  { name: "jane", gender: "Female", image: "jane.png" }
+  
 ];
+
+
 
 const image = document.querySelector("#profile-image");
 const name = document.querySelector("#profile-name");
@@ -9,27 +13,40 @@ const gender = document.querySelector("#profile-gender");
 const toggleButton = document.querySelector("#toggle-button");
 const randomButton = document.querySelector("#random-button");
 
-let currentIndex = 0;
+var curID = 0;
 
-function renderUser(index) {
-  const user = users[index];
-  image.src = user.image;
-  image.alt = `Portrait of ${user.name}`;
-  name.textContent = user.name;
-  gender.textContent = user.gender;
-  currentIndex = index;
+function toggleuser() {
+  curID = 1 - curID;
+  var userName = document.getElementById("profile-name");
+  var userGender = document.getElementById("profile-gender");
+  var userImage = document.getElementById("profile-image");
+
+  userName.textContent = users[curID].name;
+  userGender.textContent = users[curID].gender;
+  userImage.src = users[curID].image;
+  userImage.alt = `Portrait of ${users[curID].name}`;
 }
 
-toggleButton.addEventListener("click", () => {
-  renderUser(currentIndex === 0 ? 1 : 0);
-});
+toggleButton.addEventListener("click", toggleuser);
 
-randomButton.addEventListener("click", () => {
-  let nextIndex = currentIndex;
+function randomUser() {
+  fetch("https://randomuser.me/api/")
+  .then(function(res){
+    return res.json();
+  })
+  .then(function(data){
+    var userName = document.getElementById("profile-name");
+    var userGender = document.getElementById("profile-gender");
+    var userImage = document.getElementById("profile-image");
 
-  while (nextIndex === currentIndex) {
-    nextIndex = Math.floor(Math.random() * users.length);
-  }
+    userName.textContent = data.results[0].name.first + " " + data.results[0].name.last;
+    userGender.textContent = data.results[0].gender;
+    userImage.src = data.results[0].picture.large;
+    userImage.alt = `Portrait of ${data.results[0].name.first} ${data.results[0].name.last}`;
+  })
+  .catch(function(err){
+    console.log("Error occured:"+err);
+  });
+}
 
-  renderUser(nextIndex);
-});
+randomButton.addEventListener("click", randomUser);
