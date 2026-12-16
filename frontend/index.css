@@ -19,6 +19,7 @@ html { scroll-padding-top: env(safe-area-inset-top, 0px); }
   --text: #f6ece7;
   --muted: #c7a8a2;
   --accent: #6E1313;
+  --accent2: #F4B3B3;
   --accent-cool: #002028;
   --glow-x: 50%;
   --glow-y: 50%;
@@ -787,5 +788,76 @@ body {
 
   .card {
     transform: none !important;
+  }
+}
+
+#trail-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9998;
+}
+
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 9999;
+  border-radius: 50%;
+  opacity: 0;
+  will-change: transform;
+  transition: opacity 0.25s ease, width 0.25s ease, height 0.25s ease,
+    margin 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.cursor-dot {
+  width: 8px;
+  height: 8px;
+  margin: -4px;
+  background: var(--accent2);
+}
+
+.cursor-ring {
+  width: 38px;
+  height: 38px;
+  margin: -19px;
+  border: 1.5px solid var(--accent);
+}
+
+.cursor-ring.is-hover {
+  width: 64px;
+  height: 64px;
+  margin: -32px;
+  background: rgba(110, 19, 19, 0.15);
+  border-color: var(--accent2);
+}
+
+.cursor-ring.is-down {
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+}
+
+.cursor-visible .cursor-dot,
+.cursor-visible .cursor-ring {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.has-custom-cursor,
+  html.has-custom-cursor * {
+    cursor: none !important;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .cursor-dot,
+  .cursor-ring,
+  #trail-canvas {
+    display: none;
   }
 }

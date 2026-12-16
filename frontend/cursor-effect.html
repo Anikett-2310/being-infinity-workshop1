@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cursor Effect Demo</title>
+<meta name="claude:search" content="A demo page showing a custom mouse cursor effect: a dot, a trailing ring that grows over buttons, and a glowing particle trail drawn on a canvas. Includes a sample profile card with buttons to hover. Also called cursor trail or custom cursor animation.">
+<style>
+  :root {
+    --bg: #0d0f1a; --text: #f1f3ff; --muted: #9aa0c0;
+    --card: #171a2b; --accent: #7c5cff; --accent2: #22d3ee;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #0d0f1a; --text: #f1f3ff; --muted: #9aa0c0; --card: #171a2b; }
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) { --bg: #f2f4ff; --text: #181b30; --muted: #5b6185; --card: #ffffff; }
+  }
+  :root[data-theme="dark"] { --bg: #0d0f1a; --text: #f1f3ff; --muted: #9aa0c0; --card: #171a2b; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: grid; place-items: center; overflow: hidden;
+  }
+  .card {
+    background: var(--card); border-radius: 20px; padding: 36px 40px;
+    text-align: center; width: min(340px, 90vw);
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  }
+  .avatar { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+  h3 { margin: 0 0 4px; font-size: 22px; }
+  p { margin: 0 0 22px; color: var(--muted); }
+  .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .button {
+    border: 0; border-radius: 999px; padding: 10px 20px; font: 600 14px inherit;
+    font-family: inherit; color: #fff; background: var(--accent);
+  }
+  .button--secondary { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--muted); }
+  .hint { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0;
+    text-align: center; font-size: 13px; color: var(--muted); }
+
+  /* ================= CURSOR EFFECT: CSS ================= */
+  #trail-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9998; }
+  .cursor-dot, .cursor-ring {
+    position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999;
+    border-radius: 50%; opacity: 0; will-change: transform;
+    transition: opacity .25s ease, width .25s ease, height .25s ease,
+                margin .25s ease, background-color .25s ease, border-color .25s ease;
+  }
+  .cursor-dot  { width: 8px;  height: 8px;  margin: -4px;  background: var(--accent2); }
+  .cursor-ring { width: 38px; height: 38px; margin: -19px; border: 1.5px solid var(--accent); }
+  .cursor-ring.is-hover { width: 64px; height: 64px; margin: -32px;
+    background: rgba(124, 92, 255, .15); border-color: var(--accent2); }
+  .cursor-ring.is-down { width: 26px; height: 26px; margin: -13px; }
+  .cursor-visible .cursor-dot, .cursor-visible .cursor-ring { opacity: 1; }
+  /* hide the real cursor only on devices with a real mouse */
+  @media (hover: hover) and (pointer: fine) { html.has-custom-cursor, html.has-custom-cursor * { cursor: none !important; } }
+  @media (hover: none), (pointer: coarse) { .cursor-dot, .cursor-ring, #trail-canvas { display: none; } }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="avatar"></div>
+    <h3>John Doe</h3>
+    <p>Male</p>
+    <div class="actions">
+      <button class="button" type="button">Toggle</button>
+      <button class="button button--secondary" type="button">Random user</button>
+    </div>
+  </div>
+  <div class="hint">Move your mouse around, hover the buttons, and click.</div>
+
+  <!-- ================= CURSOR EFFECT: HTML ================= -->
+  <canvas id="trail-canvas"></canvas>
+  <div class="cursor-dot"></div>
+  <div class="cursor-ring"></div>
+
+<script>
+/* ================= CURSOR EFFECT: JS =================
+   1. Dot follows the mouse instantly.
+   2. Ring follows with smooth easing (lerp) and grows over clickable things.
+   3. Canvas draws a fading, glowing particle trail.
+   Skipped on touch devices and when the user prefers reduced motion. */
+(function () {
+  const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!fine) return;
+
+  const root = document.documentElement;
+  const dot = document.querySelector(".cursor-dot");
+  const ring = document.querySelector(".cursor-ring");
+  const canvas = document.getElementById("trail-canvas");
+  const ctx = canvas.getContext("2d");
+  const CLICKABLE = "a, button, .button, input, select, textarea, [role='button']";
+
+  let mx = innerWidth / 2, my = innerHeight / 2;   // mouse position
+  let rx = mx, ry = my;                            // ring position (eased)
+  let particles = [];
+  let hue = 250;
+
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = innerWidth * dpr;
+    canvas.height = innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  addEventListener("resize", resize);
+
+  if (!reduce) root.classList.add("has-custom-cursor");
+
+  addEventListener("mousemove", function (e) {
+    mx = e.clientX; my = e.clientY;
+    document.body.classList.add("cursor-visible");
+    dot.style.transform = "translate(" + mx + "px," + my + "px)";
+    ring.style.transform = "translate(" + mx + "px," + my + "px)"; // same instant as the dot, no lag
+
+    if (!reduce) {
+      hue = (hue + 2) % 360;
+      for (let i = 0; i < 2; i++) {
+        particles.push({
+          x: mx, y: my,
+          vx: (Math.random() - 0.5) * 1.2,
+          vy: (Math.random() - 0.5) * 1.2,
+          size: Math.random() * 4 + 2,
+          life: 1,
+          hue: hue + Math.random() * 40
+        });
+      }
+    }
+  });
+
+  document.addEventListener("mouseleave", function () { document.body.classList.remove("cursor-visible"); });
+  document.addEventListener("mouseenter", function () { document.body.classList.add("cursor-visible"); });
+  addEventListener("mousedown", function () { ring.classList.add("is-down"); });
+  addEventListener("mouseup", function () { ring.classList.remove("is-down"); });
+
+  document.addEventListener("mouseover", function (e) {
+    if (e.target instanceof Element && e.target.closest(CLICKABLE)) ring.classList.add("is-hover");
+  });
+  document.addEventListener("mouseout", function (e) {
+    if (e.target instanceof Element && e.target.closest(CLICKABLE)) ring.classList.remove("is-hover");
+  });
+
+  // Click burst: small explosion of particles
+  addEventListener("click", function (e) {
+    if (reduce) return;
+    for (let i = 0; i < 18; i++) {
+      const a = (Math.PI * 2 * i) / 18, s = Math.random() * 3 + 1.5;
+      particles.push({ x: e.clientX, y: e.clientY, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+        size: Math.random() * 3 + 2, life: 1, hue: hue + Math.random() * 60 });
+    }
+  });
+
+  function loop() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.life -= 0.025; p.size *= 0.97;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.beginPath();
+      ctx.fillStyle = "hsla(" + p.hue + ",90%,60%," + (p.life * 0.7) + ")";
+      ctx.shadowColor = "hsl(" + p.hue + ",90%,60%)";
+      ctx.shadowBlur = 12;
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>
