@@ -1,7 +1,7 @@
 var users = [
-  { name: "Aniket", gender: "Male", image: "john.png" },
-  { name: "Epstein", gender: "Others", image: "eps.png" },    
-  { name: "jane", gender: "Female", image: "jane.png" }
+  
+  { name: "John Doe", gender: "Male", image: "eps.png" },    
+  { name: "Jane Smith", gender: "Female", image: "step.png" }
   
 ];
 
@@ -50,3 +50,46 @@ function randomUser() {
 }
 
 randomButton.addEventListener("click", randomUser);
+
+// 3D tilt and cursor-tracked glow on the profile card.
+const card = document.querySelector(".card");
+
+if (card && window.matchMedia("(hover: hover)").matches) {
+  card.addEventListener("mousemove", function (event) {
+    const rect = card.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const rotateX = ((y / rect.height) - 0.5) * -12;
+    const rotateY = ((x / rect.width) - 0.5) * 12;
+
+    card.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-6px)`;
+    card.style.setProperty("--glow-x", `${(x / rect.width) * 100}%`);
+    card.style.setProperty("--glow-y", `${(y / rect.height) * 100}%`);
+  });
+
+  card.addEventListener("mouseleave", function () {
+    card.style.transform = "";
+  });
+}
+
+function spawnRipple(event, button) {
+  const rect = button.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  const ripple = document.createElement("span");
+  ripple.className = "ripple";
+  ripple.style.width = ripple.style.height = `${size}px`;
+  ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
+  ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
+
+  button.appendChild(ripple);
+  ripple.addEventListener("animationend", function () {
+    ripple.remove();
+  });
+}
+
+document.addEventListener("click", function (event) {
+  const button = event.target instanceof Element ? event.target.closest(".button") : null;
+  if (button) {
+    spawnRipple(event, button);
+  }
+});
